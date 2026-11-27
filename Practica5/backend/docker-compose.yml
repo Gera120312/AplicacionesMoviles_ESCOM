@@ -1,0 +1,13 @@
+services:
+  web:
+    build: .
+    container_name: inventario_backend
+    ports:
+      - "5000:5000"
+    environment:
+      # Valores tomados del archivo .env (no se versiona).
+      SECRET_KEY: ${SECRET_KEY:?Define SECRET_KEY en el archivo .env}
+      ADMIN_USERNAMES: ${ADMIN_USERNAMES:-}
+      DATABASE_URL: sqlite:////app/data/site.db
+    volumes:
+      - ./data:/app/data
