@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'api/api_client.dart';
 import 'repository.dart';
+import 'services/google_auth.dart';
 import 'services/session_store.dart';
 
 /// Estado global: sesión, conectividad y sincronización.
@@ -14,15 +15,20 @@ class AppController extends ChangeNotifier {
     required this.repo,
     required this.session,
     required this.connectivity,
+    required this.google,
   });
 
   final ApiClient api;
   final AppRepository repo;
   final SessionStore session;
   final Connectivity connectivity;
+  final GoogleAuthService google;
 
   String? username;
   bool isAdmin = false;
+
+  /// "password" o "google": cómo se inició la sesión actual.
+  String provider = 'password';
   bool online = true;
   bool syncing = false;
   int pending = 0;
@@ -36,8 +42,11 @@ class AppController extends ChangeNotifier {
 
   Future<void> init() async {
     if (await session.readToken() != null) {
+      // Restauración de sesión: el token sigue en el almacenamiento seguro. Sin red se
+      // entra con los datos locales; con red, la sincronización revalida el token (401 = salir).
       username = await session.readUsername();
       isAdmin = await session.readIsAdmin();
+      provider = await session.readProvider();
     }
     online = _isOnline(await connectivity.checkConnectivity());
     _connSub = connectivity.onConnectivityChanged.listen((results) {
@@ -61,6 +70,40 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> login(String user, String password) async {
+    await _ensureNoForeignPending(user);
+    final data = await api.request(
+      'POST',
+      '/login',
+      body: {'username': user, 'password': password},
+      auth: false,
+    );
+    await _startSession(data, provider: 'password');
+  }
+
+  /// Registro o inicio de sesión con Google. El backend valida el id_token y crea la
+  /// cuenta la primera vez; después devuelve la misma cuenta (mismo "sub" de Google).
+  Future<void> loginWithGoogle() async {
+    final idToken = await google.signIn();
+    if (idToken == null) return; // El usuario canceló.
+    final data = await api.request(
+      'POST',
+      '/auth/google',
+      body: {'id_token': idToken},
+      auth: false,
+    );
+    if (data is Map && data['username'] is String) {
+      try {
+        await _ensureNoForeignPending(data['username'] as String);
+      } on ApiException {
+        await google.signOut();
+        rethrow;
+      }
+    }
+    await _startSession(data, provider: 'google');
+  }
+
+  /// Evita mezclar datos: si otra cuenta dejó cambios sin subir, no se cambia de cuenta.
+  Future<void> _ensureNoForeignPending(String user) async {
     final owner = await repo.owner();
     final pendingNow = await repo.pendingCount();
     if (owner != null && owner != user && pendingNow > 0) {
@@ -69,22 +112,24 @@ class AppController extends ChangeNotifier {
         'Inicia sesión con esa cuenta para subirlos.',
       );
     }
+  }
 
-    final data = await api.request(
-      'POST',
-      '/login',
-      body: {'username': user, 'password': password},
-      auth: false,
-    );
-    if (data is! Map || data['token'] is! String) {
+  Future<void> _startSession(dynamic data, {required String provider}) async {
+    if (data is! Map || data['token'] is! String || data['username'] is! String) {
       throw ApiException('Respuesta de login malformada');
     }
-
+    final user = data['username'] as String;
     final admin = data['is_admin'] == true;
-    await session.save(token: data['token'] as String, username: user, isAdmin: admin);
-    if (owner != user) await repo.switchOwner(user);
+    await session.save(
+      token: data['token'] as String,
+      username: user,
+      isAdmin: admin,
+      provider: provider,
+    );
+    if (await repo.owner() != user) await repo.switchOwner(user);
     username = user;
     isAdmin = admin;
+    this.provider = provider;
     await refreshStatus();
     unawaited(sync());
   }
@@ -138,10 +183,13 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> _endSession() async {
+    final wasGoogle = provider == 'google';
     await session.clear();
     username = null;
     isAdmin = false;
+    provider = 'password';
     notifyListeners();
+    if (wasGoogle) await google.signOut();
   }
 
   @override

@@ -155,7 +155,22 @@ class _SearchTabState extends State<SearchTab> {
             width: double.infinity,
             color: Theme.of(context).colorScheme.secondaryContainer,
             padding: const EdgeInsets.all(8),
-            child: const Text('Sin conexión: mostrando resultados guardados en el dispositivo.'),
+            child: Text(
+              'Sin conexión: mostrando resultados guardados el '
+              '${_fmtDate(outcome.updatedAt)}.',
+            ),
+          ),
+        if (outcome != null && !_loading)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '${outcome.works.length} resultado(s) en ${outcome.elapsedMs} ms'
+                '${outcome.fromCache ? ' (caché local)' : ' (Open Library)'}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
           ),
         if (_error != null)
           Padding(
@@ -168,6 +183,13 @@ class _SearchTabState extends State<SearchTab> {
         Expanded(child: _results(outcome)),
       ],
     );
+  }
+
+  static String _fmtDate(String? iso) {
+    final d = iso == null ? null : DateTime.tryParse(iso)?.toLocal();
+    if (d == null) return 'fecha desconocida';
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}';
   }
 
   Widget _results(SearchOutcome? outcome) {
@@ -184,7 +206,7 @@ class _SearchTabState extends State<SearchTab> {
         final isFavorite = _favKeys.contains(work.key);
         return WorkTile(
           work: work,
-          onTap: () => showWorkDetail(context, work),
+          onTap: () => showWorkDetail(context, work, _repo),
           trailing: IconButton(
             tooltip: isFavorite ? 'Quitar de favoritos' : 'Agregar a favoritos',
             icon: Icon(isFavorite ? Icons.favorite : Icons.favorite_border),

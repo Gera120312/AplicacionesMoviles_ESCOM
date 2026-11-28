@@ -8,6 +8,19 @@ services:
       # Valores tomados del archivo .env (no se versiona).
       SECRET_KEY: ${SECRET_KEY:?Define SECRET_KEY en el archivo .env}
       ADMIN_USERNAMES: ${ADMIN_USERNAMES:-}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:-}
+      TOKEN_MAX_AGE: ${TOKEN_MAX_AGE:-604800}
       DATABASE_URL: sqlite:////app/data/site.db
     volumes:
       - ./data:/app/data
+
+  # Túnel HTTPS público (Cloudflare Quick Tunnel, sin cuenta ni llaves).
+  # Se activa con:  docker compose --profile https up --build
+  # La URL https://<algo>.trycloudflare.com aparece en los logs de este servicio.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: ["https"]
+    command: tunnel --no-autoupdate --url http://web:5000
+    depends_on:
+      - web

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:http/http.dart' as http;
 
 import '../services/session_store.dart';
@@ -37,10 +38,16 @@ class ApiClient {
     String method,
     String path, {
     Map<String, dynamic>? body,
+    Map<String, String>? headers,
     bool auth = true,
   }) async {
+    // En builds release solo se permite HTTPS (requisito de la práctica).
+    if (kReleaseMode && !baseUrl.startsWith('https://')) {
+      throw ApiException('La URL de la API debe usar HTTPS en la versión release');
+    }
     final req = http.Request(method, Uri.parse('$baseUrl$path'))
       ..headers['Accept'] = 'application/json';
+    if (headers != null) req.headers.addAll(headers);
     if (body != null) {
       req.headers['Content-Type'] = 'application/json';
       req.body = jsonEncode(body);

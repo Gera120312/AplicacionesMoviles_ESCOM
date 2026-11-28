@@ -83,7 +83,7 @@ class _RecommendationsTabState extends State<RecommendationsTab> {
                       child: Text(r.message!),
                     ),
                   for (final work in r.works)
-                    WorkTile(work: work, onTap: () => showWorkDetail(context, work)),
+                    WorkTile(work: work, onTap: () => showWorkDetail(context, work, widget.controller.repo)),
                 ],
               );
             },

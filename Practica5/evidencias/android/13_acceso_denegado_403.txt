@@ -1,0 +1,4 @@
+(201, {'message': 'Usuario creado exitosamente'})
+beto -> GET /admin/users: (403, {'message': 'Acceso denegado: se requiere rol administrador'})
+beto -> GET /admin/users/1/history: (403, {'message': 'Acceso denegado: se requiere rol administrador'})
+sin token -> GET /admin/users: (401, {'message': 'Falta el token de sesión'})

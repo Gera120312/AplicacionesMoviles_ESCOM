@@ -144,7 +144,7 @@ class _StatusBanner extends StatelessWidget {
   }
 
   static String _fmt(String iso) {
-    final d = DateTime.tryParse(iso);
+    final d = DateTime.tryParse(iso)?.toLocal();
     if (d == null) return iso;
     String two(int n) => n.toString().padLeft(2, '0');
     return '${two(d.day)}/${two(d.month)} ${two(d.hour)}:${two(d.minute)}';

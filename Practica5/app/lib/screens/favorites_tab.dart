@@ -31,7 +31,7 @@ class FavoritesTab extends StatelessWidget {
               final work = items[i];
               return WorkTile(
                 work: work,
-                onTap: () => showWorkDetail(context, work),
+                onTap: () => showWorkDetail(context, work, controller.repo),
                 trailing: IconButton(
                   tooltip: 'Quitar de favoritos',
                   icon: const Icon(Icons.delete_outline),

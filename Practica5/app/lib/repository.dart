@@ -14,14 +14,28 @@ class SyncReport {
 
   final SyncStatus status;
   final String message;
+
+  SyncReport withElapsed(int ms) =>
+      SyncReport(status, message.isEmpty ? '($ms ms)' : '$message ($ms ms)');
 }
 
 class SearchOutcome {
-  SearchOutcome(this.works, {this.fromCache = false, this.updatedAt});
+  SearchOutcome(this.works, {this.fromCache = false, this.updatedAt, this.elapsedMs = 0});
 
   final List<Work> works;
   final bool fromCache;
   final String? updatedAt;
+
+  /// Tiempo de carga medido (red o caché local).
+  final int elapsedMs;
+}
+
+class DetailOutcome {
+  DetailOutcome(this.detail, {this.fromCache = false, this.elapsedMs = 0});
+
+  final WorkDetail detail;
+  final bool fromCache;
+  final int elapsedMs;
 }
 
 class RecommendationOutcome {
@@ -55,7 +69,8 @@ class AppRepository {
 
   bool _syncing = false;
 
-  static String _now() => DateTime.now().toIso8601String();
+  /// Siempre en UTC: así las fechas locales y las del servidor (UTC) se ordenan bien al compararlas.
+  static String _now() => DateTime.now().toUtc().toIso8601String();
 
   // ---------- Lecturas locales (sin Internet) ----------
   Future<List<Product>> products() => db.products();
@@ -145,7 +160,7 @@ class AppRepository {
       method: 'POST',
       path: '/history',
       at: at,
-      body: {'query': term},
+      body: {'query': term, 'searched_at': at},
       opKey: 'hist:$term',
     );
   }
@@ -158,14 +173,40 @@ class AppRepository {
   // ---------- Búsqueda pública (con caché offline) ----------
   Future<SearchOutcome> search(String term) async {
     final query = term.trim();
+    final watch = Stopwatch()..start();
     try {
       final works = await openLibrary.search(query);
       await db.putSearch(query, works, _now());
-      return SearchOutcome(works);
+      return SearchOutcome(works, elapsedMs: watch.elapsedMilliseconds);
     } on ApiException {
       final cached = await db.cachedSearch(query);
       if (cached == null) rethrow;
-      return SearchOutcome(cached.works, fromCache: true, updatedAt: cached.updatedAt);
+      return SearchOutcome(
+        cached.works,
+        fromCache: true,
+        updatedAt: cached.updatedAt,
+        elapsedMs: watch.elapsedMilliseconds,
+      );
+    }
+  }
+
+  /// Detalle de una obra (descripción y temas). Se guarda para verlo sin conexión.
+  Future<DetailOutcome> workDetail(Work work) async {
+    final cacheKey = 'detail:${work.key}';
+    final watch = Stopwatch()..start();
+    try {
+      final detail = await openLibrary.workDetail(work.key);
+      await db.setMeta(cacheKey, jsonEncode(detail.toJson()));
+      return DetailOutcome(detail, elapsedMs: watch.elapsedMilliseconds);
+    } on ApiException {
+      final cached = await db.meta(cacheKey);
+      final decoded = cached == null ? null : jsonDecode(cached);
+      if (decoded is! Map<String, dynamic>) rethrow;
+      return DetailOutcome(
+        WorkDetail.fromJson(decoded),
+        fromCache: true,
+        elapsedMs: watch.elapsedMilliseconds,
+      );
     }
   }
 
@@ -229,8 +270,9 @@ class AppRepository {
   Future<SyncReport> syncNow() async {
     if (_syncing) return const SyncReport(SyncStatus.busy);
     _syncing = true;
+    final watch = Stopwatch()..start();
     try {
-      return await _sync();
+      return (await _sync()).withElapsed(watch.elapsedMilliseconds);
     } finally {
       _syncing = false;
     }
@@ -248,8 +290,15 @@ class AppRepository {
       final op = await db.nextPendingOp();
       if (op == null) break;
       try {
-        final response = await api.request(op.method, op.path, body: op.body);
         final key = op.opKey;
+        // La clave de idempotencia hace que reenviar una creación (p. ej. si la app se cerró
+        // tras crear en el servidor pero antes de borrar la operación) no duplique el producto.
+        final response = await api.request(
+          op.method,
+          op.path,
+          body: op.body,
+          headers: key != null && key.startsWith('create:') ? {'Idempotency-Key': key} : null,
+        );
         if (key != null && key.startsWith('create:')) {
           final tempId = int.parse(key.substring('create:'.length));
           final realId = response is Map ? response['product_id'] : null;

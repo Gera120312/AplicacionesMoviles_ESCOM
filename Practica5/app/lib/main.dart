@@ -9,6 +9,7 @@ import 'db/local_db.dart';
 import 'repository.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
+import 'services/google_auth.dart';
 import 'services/session_store.dart';
 
 Future<void> main() async {
@@ -28,6 +29,7 @@ Future<void> main() async {
     repo: repo,
     session: session,
     connectivity: Connectivity(),
+    google: GoogleAuthService(),
   );
   await controller.init();
 

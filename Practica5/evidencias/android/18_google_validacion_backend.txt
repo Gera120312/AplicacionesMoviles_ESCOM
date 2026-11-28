@@ -1,0 +1,7 @@
+Validación del id_token de Google en POST /auth/google (backend Flask, GOOGLE_CLIENT_IDS configurado con el cliente Web del proyecto inventario-p5)
+
+POST /auth/google {"id_token": "token-falso"}
+HTTP 401 {"message": "Token de Google inválido"}
+
+POST /auth/google {}
+HTTP 400 {"message": "Falta id_token"}

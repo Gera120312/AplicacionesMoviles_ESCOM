@@ -73,3 +73,26 @@ class Work {
         'cover_i': coverId,
       };
 }
+
+/// Detalle de una obra (GET https://openlibrary.org/works/<id>.json).
+class WorkDetail {
+  WorkDetail({this.description = '', this.subjects = const []});
+
+  final String description;
+  final List<String> subjects;
+
+  /// "description" puede venir como texto o como {"type": ..., "value": "..."}.
+  factory WorkDetail.fromJson(Map<String, dynamic> json) {
+    final raw = json['description'];
+    final description = raw is String
+        ? raw
+        : (raw is Map && raw['value'] is String ? raw['value'] as String : '');
+    final subjects = json['subjects'];
+    return WorkDetail(
+      description: description.trim(),
+      subjects: subjects is List ? subjects.whereType<String>().take(12).toList() : const [],
+    );
+  }
+
+  Map<String, dynamic> toJson() => {'description': description, 'subjects': subjects};
+}

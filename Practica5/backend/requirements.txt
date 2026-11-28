@@ -1,3 +1,5 @@
-flask
-flask-sqlalchemy
-flask-bcrypt
+flask>=3.0,<4
+flask-sqlalchemy>=3.1,<4
+flask-bcrypt>=1.0,<2
+google-auth>=2.30,<3
+requests>=2.32,<3

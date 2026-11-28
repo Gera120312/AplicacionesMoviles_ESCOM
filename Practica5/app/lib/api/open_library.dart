@@ -19,6 +19,31 @@ class OpenLibraryClient {
 
   Future<List<Work>> searchByAuthor(String author) => _query({'author': author});
 
+  /// Detalle de una obra. Solo acepta claves con formato /works/OL...W.
+  Future<WorkDetail> workDetail(String workKey) async {
+    if (!RegExp(r'^/works/OL\d+W$').hasMatch(workKey)) {
+      throw ApiException('Identificador de obra no válido');
+    }
+    final resp = await _get(Uri.https('openlibrary.org', '$workKey.json'));
+    if (resp.statusCode == 429) {
+      throw ApiException(
+        'Se alcanzó el límite de consultas de Open Library; intenta más tarde',
+        statusCode: 429,
+      );
+    }
+    if (resp.statusCode != 200) {
+      throw ApiException(
+        'Open Library respondió con error ${resp.statusCode}',
+        statusCode: resp.statusCode,
+      );
+    }
+    final data = _decode(resp);
+    if (data is! Map<String, dynamic>) {
+      throw ApiException('Respuesta malformada de Open Library');
+    }
+    return WorkDetail.fromJson(data);
+  }
+
   Future<List<Work>> _query(Map<String, String> filters) async {
     final uri = Uri.https('openlibrary.org', '/search.json', {
       ...filters,
