@@ -1,0 +1,24 @@
+name: p6_plataforma
+description: "Adaptadores de plataforma de la Práctica 6: BLE (central/periférico), sensores físicos y biometría del sistema."
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.9.0
+  flutter: ">=3.35.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  bluetooth_low_energy: ^6.2.1
+  local_auth: ^3.0.2
+  sensors_plus: ^7.1.1
+  p6_core:
+    path: ../p6_core
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
