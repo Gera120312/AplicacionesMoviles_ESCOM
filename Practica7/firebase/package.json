@@ -1,0 +1,17 @@
+{
+  "name": "p7-firebase",
+  "private": true,
+  "type": "module",
+  "description": "Reglas de Firestore de la Práctica 7 y sus pruebas con el emulador.",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-p7 \"mocha --timeout 20000 test/*.test.js\"",
+    "emuladores": "firebase emulators:start --only auth,firestore --project demo-p7",
+    "deploy:reglas": "firebase deploy --only firestore:rules"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.4.0",
+    "firebase-tools": "^15.37.0",
+    "mocha": "^12.0.3"
+  }
+}

@@ -1,0 +1,1 @@
+11-29 21:33:13.699 15276 15276 W GCM     : broadcast intent callback: result=CANCELLED forIntent { act=com.google.android.c2dm.intent.RECEIVE flg=0x10000000 xflg=0x4 pkg=mx.ipn.escom.p7.inventario (has extras) } [CONTEXT service_id=457 ]

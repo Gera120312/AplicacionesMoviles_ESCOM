@@ -1,0 +1,44 @@
+$ python cliente_prueba.py api POST /devices {"token":"token-viejo-...","platform":"android"} --correo beto.p7@escom.test ...
+200
+{
+  "id": "50bd47a55cc97ceb4bbd22a4c38a7afff87d7560",
+  "message": "Dispositivo registrado"
+}
+
+$ python cliente_prueba.py enviar --correo jefa.p7@escom.test ... --modo uno --para <uid Beto> --id av-token-invalido-0019
+201
+{
+  "deliveries": [
+    {
+      "intentos": 1,
+      "omitida": false,
+      "status": "sin_dispositivos",
+      "tokens": [
+        {
+          "codigo": "INVALID_ARGUMENT",
+          "dispositivo": "50bd47a55cc97ceb4bbd22a4c38a7afff87d7560",
+          "messageId": null,
+          "plataforma": "android",
+          "resultado": "token_invalido"
+        }
+      ],
+      "uid": "xRucRWUXRXccx0YOydUxJkXB64q1",
+      "updatedAt": "2026-11-29T22:11:43.093472+00:00"
+    }
+  ],
+  "id": "av-token-invalido-0019",
+  "omitidos": 0,
+  "reintento": false,
+  "status": "completada",
+  "summary": {
+    "aceptadas": 0,
+    "fallidas": 0,
+    "sin_dispositivos": 1
+  }
+}
+
+$ python cliente_prueba.py api GET /devices --correo beto.p7@escom.test ...
+200
+{
+  "devices": []
+}

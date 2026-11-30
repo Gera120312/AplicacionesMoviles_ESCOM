@@ -1,0 +1,24 @@
+services:
+  web:
+    build: .
+    container_name: inventario_p7_backend
+    ports:
+      - "5000:5000"
+    environment:
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?Define FIREBASE_PROJECT_ID en el archivo .env}
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/service-account.json
+      FCM_MODE: ${FCM_MODE:-real}
+      DATABASE_URL: sqlite:////app/data/site.db
+    volumes:
+      - ./data:/app/data
+      # La llave nunca entra a la imagen ni al repositorio: se monta en tiempo de ejecución.
+      - ./secrets:/run/secrets:ro
+
+  # Túnel HTTPS público (Cloudflare Quick Tunnel, sin cuenta), igual que en la Práctica 5.
+  # docker compose --profile https up --build
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: ["https"]
+    command: tunnel --no-autoupdate --url http://web:5000
+    depends_on:
+      - web

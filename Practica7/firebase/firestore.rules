@@ -1,0 +1,77 @@
+rules_version = '2';
+
+// Reglas de Firestore de la Práctica 7.
+// - Cada usuario sólo lee y modifica su perfil y su bandeja (identificado por request.auth.uid).
+// - El perfil sólo acepta los campos autorizados; nunca un rol. El rol es el custom claim
+//   `admin`, que sólo asigna el backend con el Admin SDK (manage.py).
+// - Notificaciones y resultados por destinatario: sólo lectura para administradores; las
+//   escribe el backend (el Admin SDK no pasa por estas reglas).
+// - Dispositivos (tokens FCM): ningún cliente los lee ni los escribe directamente.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return signedIn() && request.auth.token.admin == true;
+    }
+
+    function validProfile(d) {
+      return d.keys().hasOnly(['displayName', 'career', 'bio', 'createdAt', 'updatedAt'])
+        && d.keys().hasAll(['displayName', 'createdAt', 'updatedAt'])
+        && d.displayName is string
+        && d.displayName.trim().size() >= 1
+        && d.displayName.size() <= 40
+        && (!('career' in d) || (d.career is string && d.career.size() <= 60))
+        && (!('bio' in d) || (d.bio is string && d.bio.size() <= 200))
+        && d.updatedAt == request.time;
+    }
+
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow list: if false;
+      allow create: if isOwner(uid)
+        && validProfile(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid)
+        && validProfile(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['displayName', 'career', 'bio', 'updatedAt']);
+      allow delete: if false;
+
+      match /inbox/{nid} {
+        allow read: if isOwner(uid);
+        // El usuario sólo puede marcar como leído (una vez, con la hora del servidor).
+        allow update: if isOwner(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt'])
+          && resource.data.readAt == null
+          && request.resource.data.readAt == request.time;
+        allow create, delete: if false;
+      }
+    }
+
+    match /notifications/{nid} {
+      allow read: if isAdmin();
+      allow write: if false;
+
+      match /deliveries/{uid} {
+        allow read: if isAdmin();
+        allow write: if false;
+      }
+    }
+
+    match /devices/{id} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
