@@ -45,6 +45,20 @@ Todo el arte se dibuja en código a partir de matrices de píxeles
 presionada la mitad izquierda o derecha de la pantalla, o usar las flechas o
 A/D en el teclado.
 
+## Evidencias
+
+Capturas tomadas en un celular Android real (CPH2791, Android 16) con la
+versión release del juego. Para no guardar imágenes en el repositorio, están
+hospedadas en el release
+[`torre-pixel-evidencias`](https://github.com/Gera120312/AplicacionesMoviles_ESCOM/releases/tag/torre-pixel-evidencias).
+
+| | | |
+|:---:|:---:|:---:|
+| <img src="https://github.com/Gera120312/AplicacionesMoviles_ESCOM/releases/download/torre-pixel-evidencias/01_menu.jpg" width="220"><br>**Menú principal:** récord, monedas acumuladas e instrucciones | <img src="https://github.com/Gera120312/AplicacionesMoviles_ESCOM/releases/download/torre-pixel-evidencias/02_tienda.jpg" width="220"><br>**Tienda:** el aspecto en uso aparece en verde y los que no alcanzan, oscurecidos | <img src="https://github.com/Gera120312/AplicacionesMoviles_ESCOM/releases/download/torre-pixel-evidencias/03_tienda_dorado.jpg" width="220"><br>**Tienda (resto):** Rana, Rey y Dorado |
+| <img src="https://github.com/Gera120312/AplicacionesMoviles_ESCOM/releases/download/torre-pixel-evidencias/04_inicio_partida.jpg" width="220"><br>**Inicio de partida:** HUD con puntos, altura y monedas; plataformas de pasto y metal | <img src="https://github.com/Gera120312/AplicacionesMoviles_ESCOM/releases/download/torre-pixel-evidencias/05_plataforma_madera.jpg" width="220"><br>**Plataforma de madera** (a la izquierda) a 115 m | <img src="https://github.com/Gera120312/AplicacionesMoviles_ESCOM/releases/download/torre-pixel-evidencias/06_atardecer.jpg" width="220"><br>**Atardecer:** a 166 m el cielo se oscurece y aparecen estrellas |
+| <img src="https://github.com/Gera120312/AplicacionesMoviles_ESCOM/releases/download/torre-pixel-evidencias/07_murcielago_resorte.jpg" width="220"><br>**Murciélago y resorte** a partir de 150 m | <img src="https://github.com/Gera120312/AplicacionesMoviles_ESCOM/releases/download/torre-pixel-evidencias/08_fin_de_juego.jpg" width="220"><br>**Fin de juego:** puntos, altura, monedas ganadas y total | <img src="https://github.com/Gera120312/AplicacionesMoviles_ESCOM/releases/download/torre-pixel-evidencias/09_aspecto_explorador.jpg" width="220"><br>**Aspecto Explorador** en partida |
+| <img src="https://github.com/Gera120312/AplicacionesMoviles_ESCOM/releases/download/torre-pixel-evidencias/10_nuevo_record.jpg" width="220"><br>**Nuevo récord:** 385 puntos a 344 m | | |
+
 ## Estructura
 
 ```
